@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Електрика в медицині: Робота, Потужність та Безпека</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f4f8;
+    --surface: #ffffff;
+    --surface2: #e8eef5;
+    --surface3: #dce6f0;
+    --accent: #0077cc;
+    --accent2: #e63950;
+    --accent3: #1a9e3f;
+    --accent4: #d97706;
+    --text: #1a2332;
+    --text-muted: #5a6e8a;
+    --border: rgba(0,100,200,0.15);
+    --glow: 0 4px 20px rgba(0,119,204,0.15);
+    --glow2: 0 4px 20px rgba(230,57,80,0.2);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 20%, rgba(0,119,204,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(230,57,80,0.05) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ECG line animation */
+  .ecg-header {
+    position: relative;
+    overflow: hidden;
+  }
+  .ecg-header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: scanline 3s linear infinite;
+  }
+  @keyframes scanline {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  header {
+    padding: 2rem 2rem 1.5rem;
+    background: linear-gradient(135deg, #ffffff, #f0f6ff);
+    border-bottom: 1px solid rgba(0,119,204,0.12);
+    position: relative;
+    z-index: 10;
+    box-shadow: 0 2px 12px rgba(0,80,160,0.08);
+  }
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+  .pulse-icon {
+    width: 64px; height: 64px;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--glow2);
+    flex-shrink: 0;
+    animation: heartbeat 1.5s ease-in-out infinite;
+  }
+  .pulse-icon img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  @keyframes heartbeat {
+    0%,100% { transform: scale(1); }
+    15% { transform: scale(1.12); }
+    30% { transform: scale(1); }
+    45% { transform: scale(1.08); }
+  }
+  .header-text h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, var(--accent), #005fa3);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header-text p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 0.2rem;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .timer-badge {
+    margin-left: auto;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.6rem 1.1rem;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .timer-badge .time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .timer-badge .label {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* Tab Nav */
+  .tab-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(240,244,248,0.97);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tab-nav::-webkit-scrollbar { display: none; }
+  .tab-nav-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    gap: 0;
+  }
+  .tab-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 1.2rem;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    position: relative;
+    transition: color 0.2s;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .tab-btn .step-num {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .tab-btn.active .step-num {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .tab-btn .duration {
+    font-size: 0.65rem;
+    opacity: 0.6;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Main content */
+  .main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Tab panels */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn 0.35s ease; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Panel header */
+  .panel-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+    padding: 1.5rem;
+    background: var(--surface);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+  }
+  .panel-icon {
+    width: 60px; height: 60px;
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem;
+    flex-shrink: 0;
+  }
+  .panel-header h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+  }
+  .panel-header p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+  .time-tag {
+    margin-left: auto;
+    flex-shrink: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.4rem 0.8rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  /* Cards grid */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.2rem;
+    margin-bottom: 1.5rem;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .card:hover {
+    border-color: rgba(0,212,255,0.35);
+    box-shadow: var(--glow);
+  }
+  .card h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.8rem;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .card p, .card li {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  .card ul { padding-left: 1.2rem; }
+  .card li { margin-bottom: 0.4rem; }
+  .card li span { color: var(--text); }
+
+  /* Question card */
+  .question-card {
+    background: linear-gradient(135deg, rgba(255,77,109,0.1), rgba(255,77,109,0.05));
+    border: 1px solid rgba(255,77,109,0.3);
+    border-radius: 16px;
+    padding: 1.8rem;
+    margin-bottom: 1.5rem;
+  }
+  .question-card .q-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent2);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.8rem;
+  }
+  .question-card h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-bottom: 1rem;
+  }
+
+  /* Images side by side */
+  .device-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+    margin-bottom: 1.5rem;
+  }
+  .device-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    text-align: center;
+  }
+  .device-visual {
+    height: 180px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .device-visual.defibrillator { background: linear-gradient(135deg, #c8dff5, #a8c8ee); }
+  .device-visual.outlet { background: linear-gradient(135deg, #fdd, #f5b8bf); }
+  .device-info { padding: 1rem; }
+  .device-info h4 { font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .device-stat {
+    display: inline-block;
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 0.2rem 0.6rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    margin: 0.2rem;
+  }
+  .safe { color: #1a7a35; background: #e6f7ec; border: 1px solid rgba(26,158,63,0.3); }
+  .danger { color: #c0182e; background: #fdecea; border: 1px solid rgba(230,57,80,0.3); }
+
+  .formula-box {
+    background: #f0f6ff;
+    border: 1px solid rgba(0,119,204,0.2);
+    border-left: 3px solid var(--accent);
+    border-radius: 12px;
+    padding: 1.2rem 1.5rem;
+    margin: 0.8rem 0;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .formula-box .formula {
+    font-size: 1.3rem;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+  .formula-box .where {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+
+  /* Interactive answer reveal */
+  .reveal-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #e8f4fd;
+    border: 1px solid rgba(0,119,204,0.3);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 0.6rem 1.2rem;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 0.8rem;
+  }
+  .reveal-btn:hover {
+    background: #d0e9f8;
+    box-shadow: var(--glow);
+  }
+  .reveal-content {
+    display: none;
+    margin-top: 1rem;
+    padding: 1rem;
+    background: #f0f8ff;
+    border-radius: 10px;
+    border: 1px solid rgba(0,119,204,0.2);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--text);
+  }
+  .reveal-content.visible { display: block; animation: fadeIn 0.3s ease; }
+
+  /* Experiment steps */
+  .exp-step {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    align-items: flex-start;
+  }
+  .exp-num {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #005fa3);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #ffffff;
+    flex-shrink: 0;
+  }
+  .exp-text h4 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+  }
+  .exp-text p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .exp-result {
+    display: inline-block;
+    margin-top: 0.4rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 5px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .exp-result.bad { background: #fdecea; color: #c0182e; border: 1px solid rgba(230,57,80,0.3); }
+  .exp-result.good { background: #e6f7ec; color: #1a7a35; border: 1px solid rgba(26,158,63,0.3); }
+
+  /* Group tasks */
+  .group-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.2rem;
+  }
+  .group-card {
+    border-radius: 16px;
+    padding: 1.5rem;
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .group-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .group-card.g1 { background: linear-gradient(135deg, rgba(0,119,204,0.07), rgba(0,100,180,0.03)); }
+  .group-card.g1::before { background: linear-gradient(90deg, var(--accent), #005fa3); }
+  .group-card.g2 { background: linear-gradient(135deg, rgba(230,57,80,0.07), rgba(180,0,30,0.03)); }
+  .group-card.g2::before { background: linear-gradient(90deg, var(--accent2), #b01020); }
+  .group-card.g3 { background: linear-gradient(135deg, rgba(26,158,63,0.07), rgba(0,130,40,0.03)); }
+  .group-card.g3::before { background: linear-gradient(90deg, var(--accent3), #0f7a28); }
+  .group-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.6rem;
+    opacity: 0.7;
+  }
+  .group-card h3 { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 0.8rem; }
+
+  .calc-widget {
+    background: #f0f4f8;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+    margin-top: 1rem;
+  }
+  .calc-widget h4 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+  .calc-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .calc-row label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    min-width: 80px;
+  }
+  .calc-row input {
+    background: #ffffff;
+    border: 1px solid #c8d8e8;
+    border-radius: 6px;
+    color: var(--text);
+    padding: 0.4rem 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    width: 110px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .calc-row input:focus { border-color: var(--accent); }
+  .calc-btn {
+    background: linear-gradient(135deg, var(--accent), #005fa3);
+    border: none;
+    border-radius: 8px;
+    color: #ffffff;
+    padding: 0.5rem 1.2rem;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  .calc-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .calc-result {
+    margin-top: 0.8rem;
+    padding: 0.7rem 1rem;
+    background: #ffffff;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88rem;
+    display: none;
+    border: 1px solid #c8d8e8;
+  }
+  .calc-result.show { display: block; animation: fadeIn 0.3s ease; }
+  .calc-result .res-val { font-size: 1.1rem; color: var(--accent4); font-weight: 600; }
+  .calc-result .res-verdict { margin-top: 0.4rem; font-size: 0.8rem; }
+
+  /* Quiz */
+  .quiz-container { max-width: 700px; }
+  .quiz-q {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .quiz-q .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+  .quiz-q h3 { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; margin-bottom: 1rem; }
+  .quiz-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+  .quiz-opt {
+    padding: 0.7rem 1rem;
+    background: #f4f7fa;
+    border: 1px solid #c8d8e8;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.93rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    text-align: center;
+    color: var(--text);
+  }
+  .quiz-opt:hover:not(.locked) {
+    background: #e8f4fd;
+    border-color: rgba(0,119,204,0.4);
+    color: var(--accent);
+  }
+  .quiz-opt.correct { background: #e6f7ec; border-color: rgba(26,158,63,0.4); color: #1a7a35; }
+  .quiz-opt.wrong { background: #fdecea; border-color: rgba(230,57,80,0.4); color: #c0182e; }
+  .quiz-feedback {
+    margin-top: 0.8rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: 8px;
+    font-size: 0.93rem;
+    display: none;
+  }
+  .quiz-feedback.show { display: block; animation: fadeIn 0.3s ease; }
+  .quiz-feedback.ok { background: #e6f7ec; color: #1a7a35; border: 1px solid rgba(26,158,63,0.3); }
+  .quiz-feedback.no { background: #fdecea; color: #c0182e; border: 1px solid rgba(230,57,80,0.3); }
+
+  /* Score display */
+  .score-display {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  .score-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 3rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent4), #b45309);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .score-label { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.3rem; }
+
+  /* Reflection */
+  .hw-card {
+    background: linear-gradient(135deg, rgba(217,119,6,0.08), rgba(217,119,6,0.03));
+    border: 1px solid rgba(217,119,6,0.25);
+    border-radius: 16px;
+    padding: 1.8rem;
+    margin-bottom: 1.5rem;
+  }
+  .hw-step-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: rgba(217,119,6,0.1);
+    border: 1px solid rgba(217,119,6,0.25);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .hw-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .hw-step {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+  .hw-step-text h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.2rem; }
+  .hw-step-text p { font-size: 0.82rem; color: var(--text-muted); }
+
+  /* Tag/badge */
+  .tag {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    margin: 0.2rem;
+  }
+  .tag-blue { background: #e8f4fd; color: #005fa3; border: 1px solid rgba(0,119,204,0.25); }
+  .tag-red { background: #fdecea; color: #c0182e; border: 1px solid rgba(230,57,80,0.25); }
+  .tag-green { background: #e6f7ec; color: #1a7a35; border: 1px solid rgba(26,158,63,0.25); }
+
+  /* Separator */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.5rem 0;
+  }
+
+  /* Alert box */
+  .alert {
+    display: flex;
+    gap: 0.8rem;
+    align-items: flex-start;
+    padding: 1rem 1.2rem;
+    border-radius: 10px;
+    margin: 0.8rem 0;
+    font-size: 0.87rem;
+    line-height: 1.5;
+  }
+  .alert-icon { font-size: 1.2rem; flex-shrink: 0; }
+  .alert.info { background: #e8f4fd; border: 1px solid rgba(0,119,204,0.25); color: var(--text); font-size: 0.95rem; }
+  .alert.warn { background: #fef9ec; border: 1px solid rgba(217,119,6,0.3); color: var(--text); font-size: 0.95rem; }
+  .alert.danger { background: #fdecea; border: 1px solid rgba(230,57,80,0.3); color: var(--text); font-size: 0.95rem; }
+
+  /* Progress indicator */
+  .progress-bar {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 1.5rem;
+    align-items: center;
+  }
+  .progress-seg {
+    height: 4px;
+    flex: 1;
+    border-radius: 2px;
+    background: var(--surface2);
+    transition: background 0.3s;
+  }
+  .progress-seg.done { background: var(--accent); }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .device-compare { grid-template-columns: 1fr; }
+    .quiz-options { grid-template-columns: 1fr; }
+    .header-inner { flex-wrap: wrap; }
+    .timer-badge { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="ecg-header">
+  <div class="header-inner">
+    <div class="pulse-icon">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Defibrillator_monophasic_and_biphasic_types.jpg/320px-Defibrillator_monophasic_and_biphasic_types.jpg" alt="Дефібрилятор" onerror="this.parentElement.innerHTML='⚡';this.parentElement.style.cssText='width:64px;height:64px;background:linear-gradient(135deg,#ff4d6d,#c2185b);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:2rem;box-shadow:var(--glow2);flex-shrink:0;animation:heartbeat 1.5s ease-in-out infinite'">
+    </div>
+    <div class="header-text">
+      <h1>Електрика в медицині: Робота, Потужність та Безпека</h1>
+    </div>
+    <div class="timer-badge">
+      <div class="time" id="clock">00:00</div>
+      <div class="label">Час заняття</div>
+    </div>
+  </div>
+</header>
+
+<nav class="tab-nav">
+  <div class="tab-nav-inner">
+    <button class="tab-btn active" onclick="switchTab(0)">
+      <span class="step-num">1</span> Вступ <span class="duration">7хв</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab(1)">
+      <span class="step-num">2</span> Лекція <span class="duration">10хв</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab(2)">
+      <span class="step-num">3</span> Експеримент <span class="duration">15хв</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab(3)">
+      <span class="step-num">4</span> Групова робота <span class="duration">15хв</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab(4)">
+      <span class="step-num">5</span> Презентація <span class="duration">8хв</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab(5)">
+      <span class="step-num">6</span> Квіз <span class="duration">8хв</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab(6)">
+      <span class="step-num">7</span> Рефлексія <span class="duration">2хв</span>
+    </button>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="progress-bar" id="progressBar">
+    <div class="progress-seg done" id="ps0"></div>
+    <div class="progress-seg" id="ps1"></div>
+    <div class="progress-seg" id="ps2"></div>
+    <div class="progress-seg" id="ps3"></div>
+    <div class="progress-seg" id="ps4"></div>
+    <div class="progress-seg" id="ps5"></div>
+    <div class="progress-seg" id="ps6"></div>
+  </div>
+
+  <!-- TAB 1: Вступ -->
+  <div class="tab-panel active" id="tab0">
+    <div class="panel-header">
+      <div class="panel-icon" style="background:linear-gradient(135deg,rgba(255,77,109,0.2),rgba(255,77,109,0.08));border:1px solid rgba(255,77,109,0.3)">🔥</div>
+      <div>
+        <h2>«Гаряче питання»</h2>
+      </div>
+      <div class="time-tag">⏱ 0:00 – 0:07</div>
+    </div>
+
+    <div class="question-card">
+      <div class="q-label">💬 Питання для обговорення в чаті</div>
+      <h3>Чому дефібрилятор (сила струму до 30А) рятує, а розетка (сила струму 0.1А) може вбити?</h3>
+      <p style="font-size:0.85rem;color:var(--text-muted)">Напишіть свою відповідь у чат перед тим, як побачити пояснення</p>
+      <button class="reveal-btn" onclick="toggleReveal(this)">
+        ▶ Показати висновок
+      </button>
+      <div class="reveal-content">
+        🎯 <strong>Все залежить від роботи струму</strong> — часу дії та шляху через серце.<br><br>
+        Дефібрилятор подає короткий (0.01–0.02 сек) контрольований імпульс через грудну клітку. Струм розетки (~0.1А) протікає <em>через тіло тривалий час</em> та може викликати фібриляцію серця або зупинку дихання. Доза має значення!
+      </div>
+    </div>
+
+    <div class="device-compare">
+      <div class="device-card">
+        <div class="device-visual defibrillator" style="padding:0;overflow:hidden">
+          <img id="defibImg"
+               src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/AED_defibrillator.jpg/320px-AED_defibrillator.jpg"
+               alt="Дефібрилятор"
+               style="width:100%;height:100%;object-fit:cover;display:block"
+               onerror="this.style.display='none';this.parentElement.innerHTML='<span style=font-size:4rem>⚡</span>'">
+        </div>
+        <div class="device-info">
+          <h4>Дефібрилятор</h4>
+          <div><span class="device-stat safe">I = до 30 А</span></div>
+          <div><span class="device-stat safe">t = 0.01–0.02 с</span></div>
+          <div><span class="device-stat safe">✅ Рятує</span></div>
+          <button class="reveal-btn" style="margin-top:0.7rem;font-size:0.78rem;padding:0.4rem 0.9rem" onclick="toggleReveal(this)">▶ Чому рятує?</button>
+          <div class="reveal-content">
+            Дефібрилятор подає <strong>короткий контрольований імпульс</strong> (0.01–0.02 сек) через грудну клітку. Великий струм одномоментно деполяризує всі клітини серця — і воно «перезавантажується» в нормальний ритм. Час дії настільки малий, що теплового ушкодження не виникає.
+          </div>
+        </div>
+      </div>
+      <div class="device-card">
+        <div class="device-visual outlet" style="font-size:5rem">🔌</div>
+        <div class="device-info">
+          <h4>Побутова розетка</h4>
+          <div><span class="device-stat danger">I = 0.1 А</span></div>
+          <div><span class="device-stat danger">t = необмежено</span></div>
+          <div><span class="device-stat danger">☠️ Небезпека</span></div>
+          <button class="reveal-btn" style="margin-top:0.7rem;font-size:0.78rem;padding:0.4rem 0.9rem;border-color:rgba(255,77,109,0.4);color:var(--accent2)" onclick="toggleReveal(this)">▶ Чому вбиває?</button>
+          <div class="reveal-content" style="border-color:rgba(255,77,109,0.25);background:rgba(255,77,109,0.06)">
+            Струм розетки (~0.1А) протікає <strong>через тіло тривалий час</strong>. Навіть 0.05–0.1А через серце протягом кількох секунд викликає фібриляцію — хаотичне тремтіння серцевого м'яза. Без негайної дефібриляції — летальний кінець.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert warn">
+      <span class="alert-icon">⚡</span>
+      <span>Порогові значення: <strong>0.001А</strong> — відчуття струму; <strong>0.01А</strong> — судоми; <strong>0.1А</strong> — фібриляція серця; <strong>5А</strong> — зупинка серця (парадоксально безпечніша). Все залежить від часу та шляху!</span>
+    </div>
+  </div>
+
+  <!-- TAB 2: Лекція -->
+  <div class="tab-panel" id="tab1">
+    <div class="panel-header">
+      <div class="panel-icon" style="background:linear-gradient(135deg,rgba(0,212,255,0.15),rgba(0,212,255,0.05));border:1px solid rgba(0,212,255,0.3)">📊</div>
+      <div>
+        <h2>Бліц-лекція: Формули через медичну призму</h2>
+        <p>Потужність, робота та закон Джоуля-Ленца у клінічному контексті</p>
+      </div>
+      <div class="time-tag">⏱ 0:07 – 0:17</div>
+    </div>
+
+    <div class="cards-grid">
+      <div class="card">
+        <h3>⚡ Потужність P</h3>
+        <div class="formula-box">
+          <div class="formula">P = U · I</div>
+          <div class="where">
+            P — потужність [Вт, Ватт]<br>
+            U — напруга [В, Вольт]<br>
+            I — сила струму [А, Ампер]
+          </div>
+        </div>
+        <p>🏥 <strong>Медичний акцент:</strong> це «сила» апарату. Наприклад, швидкість нагріву сухожарової шафи залежить від її потужності. Чим вища потужність — тим швидше стерилізація.</p>
+        <div class="alert info" style="margin-top:0.8rem">
+          <span class="alert-icon">💡</span>
+          <span>Сухожарова шафа: <strong>P = 2000–4000 Вт</strong>. Тому вона нагрівається до 160–180°С.</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🔋 Робота A (Енергія W)</h3>
+        <div class="formula-box">
+          <div class="formula">A = P · t</div>
+          <div class="where">
+            A — робота/енергія [Дж, Джоуль]<br>
+            P — потужність [Вт]<br>
+            t — час [с, секунди]
+          </div>
+        </div>
+        <p>🏥 <strong>Медичний акцент:</strong> це енергія, яку отримує пацієнт при <strong>електрофорезі</strong>. Дозується точно! Лікар обирає і потужність, і тривалість процедури.</p>
+        <div class="alert info" style="margin-top:0.8rem">
+          <span class="alert-icon">💉</span>
+          <span>Електрофорез: потужність ~30–40 Вт, тривалість 10–20 хв → розрахована доза енергії.</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🔥 Закон Джоуля-Ленца</h3>
+        <div class="formula-box">
+          <div class="formula">Q = I² · R · t</div>
+          <div class="where">
+            Q — теплота [Дж]<br>
+            I — сила струму [А]<br>
+            R — опір [Ом]<br>
+            t — час [с]
+          </div>
+        </div>
+        <p>🏥 <strong>Медичний акцент:</strong> чому виникають <strong>опіки</strong> від електроструму? Людське тіло має власний опір, і при проходженні струму — частина енергії перетворюється на тепло.</p>
+        <div class="alert danger" style="margin-top:0.8rem">
+          <span class="alert-icon">⚠️</span>
+          <span>Якщо шкіра волога (R низький) — струм вищий, тепло більше → тяжчий опік!</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1.2rem">
+      <h3>🧮 Зв'язок між формулами</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:0.6rem;align-items:center;margin-top:0.5rem">
+        <span class="tag tag-blue">P = U·I</span>
+        <span style="color:var(--text-muted)">→</span>
+        <span class="tag tag-blue">A = P·t = U·I·t</span>
+        <span style="color:var(--text-muted)">→</span>
+        <span class="tag tag-red">Q = I²·R·t</span>
+        <span style="color:var(--text-muted)">(бо U = I·R)</span>
+      </div>
+      <p style="margin-top:0.8rem;font-size:0.85rem;color:var(--text-muted)">Закон Ома: <strong>U = I · R</strong> — підставляємо в формулу потужності та отримуємо закон Джоуля-Ленца. Всі формули пов'язані!</p>
+    </div>
+  </div>
+
+  <!-- TAB 3: Інтерактивна схема -->
+  <div class="tab-panel" id="tab2">
+    <div class="panel-header">
+      <div class="panel-icon" style="background:linear-gradient(135deg,rgba(26,158,63,0.15),rgba(26,158,63,0.05));border:1px solid rgba(26,158,63,0.3)">⚡</div>
+      <div>
+        <h2>Інтерактивна електрична схема</h2>
+        <p>Змінюйте параметри — спостерігайте що відбувається з тілом пацієнта</p>
+      </div>
+      <div class="time-tag">⏱ 0:17 – 0:32</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 340px;gap:1.5rem;align-items:start">
+
+      <!-- Circuit SVG canvas -->
+      <div style="background:#fff;border:1px solid #c8d8e8;border-radius:16px;padding:1.5rem">
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:1rem;color:var(--text)">🔌 Схема: Джерело → Захист → Пацієнт</div>
+        <svg id="circuitSVG" viewBox="0 0 560 260" style="width:100%;height:auto;display:block">
+          <!-- Wire top -->
+          <line x1="60" y1="60" x2="500" y2="60" stroke="#555" stroke-width="2.5"/>
+          <!-- Wire bottom -->
+          <line x1="60" y1="200" x2="500" y2="200" stroke="#555" stroke-width="2.5"/>
+          <!-- Wire left (source) -->
+          <line x1="60" y1="60" x2="60" y2="200" stroke="#555" stroke-width="2.5"/>
+          <!-- Wire right (patient) -->
+          <line x1="500" y1="60" x2="500" y2="200" stroke="#555" stroke-width="2.5"/>
+
+          <!-- SOURCE (battery) -->
+          <rect x="20" y="105" width="80" height="50" rx="10" fill="#e8f4fd" stroke="#0077cc" stroke-width="2"/>
+          <text x="60" y="127" text-anchor="middle" font-size="11" font-family="JetBrains Mono" fill="#005fa3" font-weight="600">МЕРЕЖА</text>
+          <text x="60" y="143" text-anchor="middle" font-size="13" font-family="JetBrains Mono" fill="#0077cc" font-weight="700">220 В</text>
+
+          <!-- AMMETER -->
+          <circle cx="200" cy="60" r="22" fill="#fff8e1" stroke="#d97706" stroke-width="2"/>
+          <text x="200" y="55" text-anchor="middle" font-size="10" font-family="JetBrains Mono" fill="#92400e">А</text>
+          <text id="ammeterVal" x="200" y="70" text-anchor="middle" font-size="11" font-family="JetBrains Mono" fill="#d97706" font-weight="700">—</text>
+
+          <!-- FUSE -->
+          <rect x="280" y="44" width="70" height="32" rx="8" fill="#fff" stroke="#6b7280" stroke-width="2" id="fuseRect"/>
+          <text x="315" y="58" text-anchor="middle" font-size="10" font-family="JetBrains Mono" fill="#374151" id="fuseLabel">ЗАПОБ.</text>
+          <text id="fuseVal" x="315" y="71" text-anchor="middle" font-size="11" font-family="JetBrains Mono" fill="#374151" font-weight="700">10 А</text>
+
+          <!-- PATIENT (resistor body) -->
+          <rect x="440" y="95" width="120" height="70" rx="12" fill="#fce8ea" stroke="#e63950" stroke-width="2" id="patientRect"/>
+          <text x="500" y="120" text-anchor="middle" font-size="11" font-family="Nunito" fill="#991b1b" font-weight="700">👤 ПАЦІЄНТ</text>
+          <text id="patientR" x="500" y="137" text-anchor="middle" font-size="11" font-family="JetBrains Mono" fill="#e63950" font-weight="600">R = 5000 Ом</text>
+          <text id="patientState" x="500" y="153" text-anchor="middle" font-size="10" font-family="Nunito" fill="#991b1b">Суха шкіра</text>
+
+          <!-- Wire break indicator (hidden by default) -->
+          <g id="wireBreak" display="none">
+            <line x1="282" y1="60" x2="313" y2="60" stroke="#f0f4f8" stroke-width="5"/>
+            <line x1="278" y1="52" x2="290" y2="68" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="308" y1="52" x2="320" y2="68" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+            <text x="300" y="47" text-anchor="middle" font-size="13" fill="#ef4444">✕</text>
+          </g>
+
+          <!-- Current flow arrows (animated) -->
+          <g id="currentArrows">
+            <circle class="current-dot" cx="60" cy="60" r="5" fill="#0077cc" opacity="0.8"/>
+            <circle class="current-dot" cx="60" cy="60" r="5" fill="#0077cc" opacity="0.8"/>
+            <circle class="current-dot" cx="60" cy="60" r="5" fill="#0077cc" opacity="0.8"/>
+          </g>
+
+          <!-- Status indicator -->
+          <rect x="130" y="200" width="280" height="32" rx="8" fill="#f0f4f8" stroke="#c8d8e8" stroke-width="1.5" id="statusRect"/>
+          <text id="statusText" x="270" y="221" text-anchor="middle" font-size="12" font-family="Nunito" fill="#374151" font-weight="700">Оберіть режим для запуску</text>
+        </svg>
+
+        <!-- Animated current dots style -->
+        <style>
+          @keyframes moveDot1 {
+            0%   { transform: translate(0,0); opacity:1; }
+            25%  { transform: translate(440px,0); opacity:1; }
+            50%  { transform: translate(440px,140px); opacity:1; }
+            75%  { transform: translate(0,140px); opacity:1; }
+            100% { transform: translate(0,0); opacity:1; }
+          }
+          @keyframes moveDot2 {
+            0%   { transform: translate(0,0); opacity:1; }
+            25%  { transform: translate(440px,0); opacity:1; }
+            50%  { transform: translate(440px,140px); opacity:1; }
+            75%  { transform: translate(0,140px); opacity:1; }
+            100% { transform: translate(0,0); opacity:1; }
+          }
+          .current-dot { animation: none; }
+          .running .current-dot:nth-child(1) { animation: moveDot1 2s linear infinite; }
+          .running .current-dot:nth-child(2) { animation: moveDot1 2s linear infinite 0.66s; }
+          .running .current-dot:nth-child(3) { animation: moveDot1 2s linear infinite 1.33s; }
+          .fuse-blown line { stroke: #ef4444 !important; stroke-dasharray: 6,4; }
+        </style>
+      </div>
+
+      <!-- Controls panel -->
+      <div style="display:flex;flex-direction:column;gap:1rem">
+
+        <!-- Skin condition -->
+        <div style="background:#fff;border:1px solid #c8d8e8;border-radius:14px;padding:1.2rem">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem;margin-bottom:0.8rem">🧴 Стан шкіри пацієнта</div>
+          <div style="display:flex;flex-direction:column;gap:0.5rem">
+            <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;font-size:0.93rem">
+              <input type="radio" name="skin" value="5000" checked onchange="updateCircuit()"> Суха (R = 5000 Ом)
+            </label>
+            <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;font-size:0.93rem">
+              <input type="radio" name="skin" value="1500" onchange="updateCircuit()"> Волога (R = 1500 Ом)
+            </label>
+            <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;font-size:0.93rem">
+              <input type="radio" name="skin" value="500" onchange="updateCircuit()"> Мокра/Рана (R = 500 Ом)
+            </label>
+          </div>
+        </div>
+
+        <!-- Fuse -->
+        <div style="background:#fff;border:1px solid #c8d8e8;border-radius:14px;padding:1.2rem">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem;margin-bottom:0.8rem">🔧 Запобіжник</div>
+          <div style="display:flex;flex-direction:column;gap:0.5rem">
+            <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;font-size:0.93rem">
+              <input type="radio" name="fuse" value="0" checked onchange="updateCircuit()"> Без запобіжника
+            </label>
+            <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;font-size:0.93rem">
+              <input type="radio" name="fuse" value="0.4" onchange="updateCircuit()"> Запобіжник 0.4 А
+            </label>
+            <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;font-size:0.93rem">
+              <input type="radio" name="fuse" value="10" onchange="updateCircuit()"> Запобіжник 10 А
+            </label>
+          </div>
+        </div>
+
+        <!-- Result box -->
+        <div id="circuitResult" style="background:#f0f4f8;border:1px solid #c8d8e8;border-radius:14px;padding:1.2rem;font-size:0.93rem;line-height:1.7">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:#5a6e8a;text-transform:uppercase;margin-bottom:0.5rem">Результат</div>
+          <div id="circuitCalc" style="color:#1a2332">Оберіть параметри...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Experiment conclusions -->
+    <div class="cards-grid" style="margin-top:1.5rem">
+      <div class="card">
+        <h3>🧪 Спостереження 1: Стан шкіри</h3>
+        <div class="exp-step">
+          <div class="exp-num">1</div>
+          <div class="exp-text">
+            <h4>Встановіть «Суху шкіру»</h4>
+            <p>Запобіжник — «Без запобіжника». Запам'ятайте значення на амперметрі.</p>
+          </div>
+        </div>
+        <div class="exp-step">
+          <div class="exp-num">2</div>
+          <div class="exp-text">
+            <h4>Перемкніть на «Вологу шкіру»</h4>
+            <p>Спостерігайте: як змінилось показання амперметра? В скільки разів?</p>
+          </div>
+        </div>
+        <div class="exp-step">
+          <div class="exp-num">3</div>
+          <div class="exp-text">
+            <h4>Перемкніть на «Мокра / Рана»</h4>
+            <p>Зверніть увагу на колір пацієнта та повідомлення внизу схеми.</p>
+          </div>
+        </div>
+        <button class="reveal-btn" onclick="toggleReveal(this)">▶ Висновок</button>
+        <div class="reveal-content">
+          🎯 <strong>Волога шкіра знижує опір у 3–10 разів</strong> — струм зростає пропорційно. При R = 500 Ом струм сягає 0.44 А, що викликає фібриляцію серця. Медсестра зобов'язана <strong>завжди перевіряти стан шкіри</strong> пацієнта перед будь-якою електропроцедурою!
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>⚡ Спостереження 2: Запобіжник</h3>
+        <div class="exp-step">
+          <div class="exp-num">1</div>
+          <div class="exp-text">
+            <h4>Встановіть «Мокра / Рана» + «Без запобіжника»</h4>
+            <p>Подивіться на амперметр і стан пацієнта — небезпечний струм тече без жодного захисту.</p>
+          </div>
+        </div>
+        <div class="exp-step">
+          <div class="exp-num">2</div>
+          <div class="exp-text">
+            <h4>Встановіть «Запобіжник 10 А»</h4>
+            <p>Чи спрацьовує? Струм при R = 500 Ом = 0.44 А — запобіжник 10 А <em>не спрацьовує</em>, бо 0.44 А &lt; 10 А.</p>
+          </div>
+        </div>
+        <div class="exp-step">
+          <div class="exp-num">3</div>
+          <div class="exp-text">
+            <h4>Встановіть «Запобіжник 0.4 А»</h4>
+            <p>Струм 0.44 А &gt; 0.4 А — запобіжник перегорає! Дивіться: електрони зупиняються, амперметр показує 0, на дроті з'являється розрив ✕.</p>
+          </div>
+        </div>
+        <button class="reveal-btn" onclick="toggleReveal(this)">▶ Висновок</button>
+        <div class="reveal-content">
+          🎯 Запобіжник спрацьовує лише якщо струм <strong>перевищує його номінал</strong>. Запобіжник 10 А не захищає людину від 0.44 А — він захищає лише проводку від перегріву. Запобіжник 0.4 А спрацьовує при 0.44 А і <strong>розриває коло</strong> — електрони зупиняються, струм = 0. Для захисту людини в медицині використовують <strong>УЗО</strong>, який спрацьовує вже при 0.03 А!
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: Групова робота -->
+  <div class="tab-panel" id="tab3">
+    <div class="panel-header">
+      <div class="panel-icon" style="background:linear-gradient(135deg,rgba(255,215,0,0.12),rgba(255,215,0,0.04));border:1px solid rgba(255,215,0,0.25)">👥</div>
+      <div>
+        <h2>Робота в групах: «Кейс медика»</h2>
+        <p>Розподіл на 3 групи. Кожна вирішує свій клінічний кейс.</p>
+      </div>
+      <div class="time-tag">⏱ 0:32 – 0:47</div>
+    </div>
+
+    <div class="group-cards">
+      <!-- Group 1 -->
+      <div class="group-card g1">
+        <div class="group-label" style="color:var(--accent)">◆ Група 1 — Розрахунок</div>
+        <h3>Апарат УЗД: чи витримає запобіжник?</h3>
+        <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem">
+          <strong>Умова:</strong> Апарат УЗД потужністю <strong>500 Вт</strong> підключений до мережі <strong>220 В</strong>. Стандартний запобіжник на <strong>2 А</strong>.
+        </p>
+        <p style="font-size:0.93rem;color:var(--text-muted);margin-bottom:0.3rem">Завдання: Розрахувати силу струму I. Чи витримає запобіжник?</p>
+        <button class="reveal-btn" style="font-size:0.8rem;padding:0.4rem 0.9rem;margin-bottom:0.5rem" onclick="toggleReveal(this)">🔍 Підказка: формула</button>
+        <div class="reveal-content">Формула: <strong>I = P / U</strong></div>
+
+        <div class="calc-widget">
+          <h4>🧮 Калькулятор кейсу 1</h4>
+          <div class="calc-row">
+            <label>Потужність P:</label>
+            <input type="number" id="g1p" value="500" placeholder="Вт"> Вт
+          </div>
+          <div class="calc-row">
+            <label>Напруга U:</label>
+            <input type="number" id="g1u" value="220" placeholder="В"> В
+          </div>
+          <div class="calc-row">
+            <label>Запобіжник:</label>
+            <input type="number" id="g1f" value="2" placeholder="А"> А
+          </div>
+          <button class="calc-btn" onclick="calcGroup1()">Розрахувати</button>
+          <div class="calc-result" id="g1res"></div>
+        </div>
+      </div>
+
+      <!-- Group 2 -->
+      <div class="group-card g2">
+        <div class="group-label" style="color:var(--accent2)">◆ Група 2 — Термічний опік</div>
+        <h3>Кількість теплоти при ураженні струмом</h3>
+        <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem">
+          <strong>Умова:</strong> Через руку студента (<strong>R = 1500 Ом</strong>) пройшов струм <strong>0.1 А</strong> протягом <strong>3 секунд</strong>.
+        </p>
+        <p style="font-size:0.93rem;color:var(--text-muted);margin-bottom:0.3rem">Завдання: Обчислити кількість теплоти Q (опік)</p>
+        <button class="reveal-btn" style="font-size:0.8rem;padding:0.4rem 0.9rem;margin-bottom:0.5rem;border-color:rgba(230,57,80,0.35);color:var(--accent2)" onclick="toggleReveal(this)">🔍 Підказка: формула</button>
+        <div class="reveal-content" style="border-color:rgba(230,57,80,0.25);background:#fdecea">Формула: <strong>Q = I² · R · t</strong></div>
+
+        <div class="calc-widget" style="border-color:rgba(255,77,109,0.25)">
+          <h4>🧮 Калькулятор кейсу 2</h4>
+          <div class="calc-row">
+            <label>Струм I:</label>
+            <input type="number" id="g2i" value="0.1" step="0.01" placeholder="А"> А
+          </div>
+          <div class="calc-row">
+            <label>Опір R:</label>
+            <input type="number" id="g2r" value="1500" placeholder="Ом"> Ом
+          </div>
+          <div class="calc-row">
+            <label>Час t:</label>
+            <input type="number" id="g2t" value="3" placeholder="с"> с
+          </div>
+          <button class="calc-btn" style="background:linear-gradient(135deg,var(--accent2),#c2185b)" onclick="calcGroup2()">Розрахувати</button>
+          <div class="calc-result" id="g2res"></div>
+        </div>
+      </div>
+
+      <!-- Group 3 -->
+      <div class="group-card g3">
+        <div class="group-label" style="color:var(--accent3)">◆ Група 3 — Правила безпеки</div>
+        <h3>«Стоп-лист» медсестри у вологому приміщенні</h3>
+        <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem">
+          Завдання: Скласти <strong>3 правила</strong> — «Чого категорично не можна робити медсестрі з електроприладами у вологому приміщенні»
+        </p>
+        <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.8rem">Запишіть власні правила, потім порівняйте з еталоном ↓</p>
+        <textarea id="g3rules" style="width:100%;background:#ffffff;border:1px solid #c8d8e8;border-radius:8px;color:var(--text);padding:0.8rem;font-family:'Nunito',sans-serif;font-size:0.85rem;resize:vertical;min-height:80px;outline:none" placeholder="1. ...&#10;2. ...&#10;3. ..."></textarea>
+        <button class="reveal-btn" style="border-color:rgba(57,255,20,0.35);color:var(--accent3);margin-top:0.5rem" onclick="toggleReveal(this)">▶ Еталонна відповідь</button>
+        <div class="reveal-content" style="border-color:rgba(57,255,20,0.25);background:rgba(57,255,20,0.06)">
+          <strong>Еталон (мінімум):</strong><br>
+          1. ❌ Не торкатися електроприладу мокрими/вологими руками<br>
+          2. ❌ Не підключати/відключати прилади під напругою — спочатку вимкнути від мережі<br>
+          3. ❌ Не залишати шнур живлення у воді або на вологій поверхні<br><br>
+          <em>Додатково:</em> не використовувати пошкоджені шнури; не ставити прилади біля раковини або ванни; при несправності — повідомити старшу медсестру.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: Презентація рішень -->
+  <div class="tab-panel" id="tab4">
+    <div class="panel-header">
+      <div class="panel-icon" style="background:linear-gradient(135deg,rgba(255,215,0,0.12),rgba(255,215,0,0.04));border:1px solid rgba(255,215,0,0.25)">🎤</div>
+      <div>
+        <h2>Презентація рішень та Обговорення</h2>
+        <p>Представники груп озвучують результати. Аналіз медичних наслідків.</p>
+      </div>
+      <div class="time-tag">⏱ 0:47 – 0:55</div>
+    </div>
+
+    <div class="cards-grid">
+      <div class="card">
+        <h3>✅ Відповідь: Група 1 (УЗД)</h3>
+        <div class="formula-box">
+          <div class="formula">I = P/U = 500/220 ≈ 2.27 А</div>
+          <div class="where">Запобіжник 2А НЕ витримає!</div>
+        </div>
+        <div class="alert danger" style="margin-top:0.8rem">
+          <span class="alert-icon">⚠️</span>
+          <span>Потрібен запобіжник мінімум <strong>3–4 А</strong>! Використання запобіжника 2А спричинить його постійне вибивання або, що гірше — він «не вибиватиме», якщо замінений на саморобний «жучок» → пожежа!</span>
+        </div>
+        <div class="tag tag-red">Клінічний наслідок: пожежа, відмова обладнання</div>
+      </div>
+
+      <div class="card">
+        <h3>✅ Відповідь: Група 2 (Опік)</h3>
+        <div class="formula-box">
+          <div class="formula">Q = 0.1² × 1500 × 3 = 45 Дж</div>
+          <div class="where">45 Джоулів теплоти!</div>
+        </div>
+        <div class="alert danger" style="margin-top:0.8rem">
+          <span class="alert-icon">🔥</span>
+          <span><strong>45 Дж</strong> — це як нагріти 10 мл води на 1°С. Але при концентрації в точці контакту (мала площа) — це опік <strong>II–III ступеня</strong>. Плюс порушення серцевого ритму при проходженні через груди!</span>
+        </div>
+        <div class="tag tag-red">Клінічний наслідок: термічний опік, фібриляція</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:0.3rem">
+      <h3>🏥 Медичні наслідки ураження електрострумом</h3>
+      <div class="cards-grid" style="margin-top:0.8rem">
+        <div>
+          <h4 style="font-size:0.85rem;font-weight:700;margin-bottom:0.5rem;color:var(--accent2)">⚡ Фібриляція серця</h4>
+          <p style="font-size:0.82rem;color:var(--text-muted)">Хаотичне скорочення м'язів серця. Виникає при I ≥ 0.05–0.1А. Смертельна без дефібриляції.</p>
+        </div>
+        <div>
+          <h4 style="font-size:0.85rem;font-weight:700;margin-bottom:0.5rem;color:var(--accent2)">🔥 Термічний опік</h4>
+          <p style="font-size:0.82rem;color:var(--text-muted)">Через закон Джоуля-Ленца. Внутрішні тканини часто пошкоджені більше, ніж видно зовні.</p>
+        </div>
+        <div>
+          <h4 style="font-size:0.85rem;font-weight:700;margin-bottom:0.5rem;color:var(--accent2)">😮‍💨 Асфіксія (зупинка дихання)</h4>
+          <p style="font-size:0.82rem;color:var(--text-muted)">Судомне скорочення дихальних м'язів. Людина не може вдихнути, навіть якщо серце б'ється.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 6: Квіз -->
+  <div class="tab-panel" id="tab5">
+    <div class="panel-header">
+      <div class="panel-icon" style="background:linear-gradient(135deg,rgba(255,77,109,0.15),rgba(255,77,109,0.05));border:1px solid rgba(255,77,109,0.3)">🏆</div>
+      <div>
+        <h2>Підсумковий Квіз</h2>
+        <p>4 запитання — перевір себе! Натискай відповідь та отримуй пояснення.</p>
+      </div>
+      <div class="time-tag">⏱ 0:55 – 1:03</div>
+    </div>
+
+    <div class="score-display">
+      <div class="score-val" id="quizScore">0/4</div>
+      <div class="score-label">Правильних відповідей</div>
+    </div>
+
+    <div class="quiz-container">
+      <!-- Q1 -->
+      <div class="quiz-q" id="qq1">
+        <div class="q-num">Питання 1 / 4</div>
+        <h3>Яка одиниця вимірювання потужності?</h3>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="answerQ(1,this,false)">Джоуль (Дж)</div>
+          <div class="quiz-opt" onclick="answerQ(1,this,true)">Ват (Вт)</div>
+          <div class="quiz-opt" onclick="answerQ(1,this,false)">Ампер (А)</div>
+          <div class="quiz-opt" onclick="answerQ(1,this,false)">Вольт (В)</div>
+        </div>
+        <div class="quiz-feedback" id="qf1">
+          ✅ <strong>Ват (Вт)</strong> — одиниця потужності в системі СІ. Названа на честь Джеймса Ватта. 1 Вт = 1 Дж/с (один джоуль за секунду).
+        </div>
+      </div>
+
+      <!-- Q2 -->
+      <div class="quiz-q" id="qq2">
+        <div class="q-num">Питання 2 / 4</div>
+        <h3>Який опір тіла людини НЕБЕЗПЕЧНІШИЙ: високий чи низький?</h3>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="answerQ(2,this,false)">Високий опір</div>
+          <div class="quiz-opt" onclick="answerQ(2,this,true)">Низький опір</div>
+          <div class="quiz-opt" onclick="answerQ(2,this,false)">Опір не має значення</div>
+          <div class="quiz-opt" onclick="answerQ(2,this,false)">Залежить від напруги</div>
+        </div>
+        <div class="quiz-feedback" id="qf2">
+          ✅ <strong>Низький опір небезпечніший!</strong> За законом Ома I = U/R — при меншому опорі сила струму більша. Волога шкіра знижує R з ~5000 до ~500 Ом → струм зростає в 10 разів!
+        </div>
+      </div>
+
+      <!-- Q3 -->
+      <div class="quiz-q" id="qq3">
+        <div class="q-num">Питання 3 / 4</div>
+        <h3>Перша дія при ураженні колеги електрострумом?</h3>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="answerQ(3,this,false)">Зробити штучне дихання</div>
+          <div class="quiz-opt" onclick="answerQ(3,this,false)">Відтягнути потерпілого руками</div>
+          <div class="quiz-opt" onclick="answerQ(3,this,true)">Знеструмити прилад</div>
+          <div class="quiz-opt" onclick="answerQ(3,this,false)">Викликати лікаря</div>
+        </div>
+        <div class="quiz-feedback" id="qf3">
+          ✅ <strong>Знеструмити прилад!</strong> Поки є контакт зі струмом — торкатися потерпілого СМЕРТЕЛЬНО НЕБЕЗПЕЧНО для рятувальника. Тільки після відключення — надати допомогу і викликати швидку.
+        </div>
+      </div>
+
+      <!-- Q4 -->
+      <div class="quiz-q" id="qq4">
+        <div class="q-num">Питання 4 / 4</div>
+        <h3>Яка формула розраховує тепло, що викликає опік від струму?</h3>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="answerQ(4,this,false)">P = U · I</div>
+          <div class="quiz-opt" onclick="answerQ(4,this,false)">A = P · t</div>
+          <div class="quiz-opt" onclick="answerQ(4,this,true)">Q = I² · R · t</div>
+          <div class="quiz-opt" onclick="answerQ(4,this,false)">U = I · R</div>
+        </div>
+        <div class="quiz-feedback" id="qf4">
+          ✅ <strong>Закон Джоуля-Ленца: Q = I²·R·t</strong> — кількість теплоти прямо пропорційна квадрату сили струму, опору провідника та часу дії. Саме тому струм небезпечний: навіть малий струм при тривалій дії або високому опорі дає значне тепловиділення!
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 7: Рефлексія -->
+  <div class="tab-panel" id="tab6">
+    <div class="panel-header">
+      <div class="panel-icon" style="background:linear-gradient(135deg,rgba(255,215,0,0.15),rgba(255,215,0,0.05));border:1px solid rgba(255,215,0,0.3)">🌟</div>
+      <div>
+        <h2>Рефлексія та Домашнє завдання</h2>
+        <p>Підводимо підсумки. Завдання на дім — практичне та творче.</p>
+      </div>
+      <div class="time-tag">⏱ 1:03 – 1:05</div>
+    </div>
+
+    <div class="hw-card">
+      <h3 style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:0.3rem">📋 Домашнє завдання</h3>
+      <p style="font-size:0.87rem;color:var(--text-muted);margin-bottom:1rem">Практичне завдання для закріплення теми</p>
+      <div class="hw-steps">
+        <div class="hw-step">
+          <div class="hw-step-icon">📸</div>
+          <div class="hw-step-text">
+            <h4>Крок 1: Знайти прилад вдома</h4>
+            <p>Оберіть будь-який медичний або побутовий електричний прилад: фен, кип'ятильник, тонометр, зарядний пристрій тощо</p>
+          </div>
+        </div>
+        <div class="hw-step">
+          <div class="hw-step-icon">🔍</div>
+          <div class="hw-step-text">
+            <h4>Крок 2: Сфотографувати характеристики</h4>
+            <p>На корпусі або в інструкції знайдіть та сфотографуйте: напругу (В), потужність (Вт) або силу струму (А)</p>
+          </div>
+        </div>
+        <div class="hw-step">
+          <div class="hw-step-icon">🧮</div>
+          <div class="hw-step-text">
+            <h4>Крок 3: Розрахувати опір R</h4>
+            <p>Використайте формули: <strong>R = U²/P</strong> або <strong>R = U/I</strong>. Запишіть рішення та одиниці вимірювання.</p>
+          </div>
+        </div>
+        <div class="hw-step">
+          <div class="hw-step-icon">📝</div>
+          <div class="hw-step-text">
+            <h4>Крок 4: Здати рішення</h4>
+            <p>Надішліть фото характеристик + розрахунок у чат/на платформу до наступного заняття</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Homework calculator -->
+    <div class="card" style="margin-bottom:1.2rem">
+      <h3>🧮 Калькулятор для домашнього завдання</h3>
+      <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem">Введіть дані зі свого приладу:</p>
+      <div class="calc-widget">
+        <h4>R = U² / P (якщо відома потужність)</h4>
+        <div class="calc-row">
+          <label>Напруга U:</label>
+          <input type="number" id="hwu" value="220" placeholder="В"> В
+        </div>
+        <div class="calc-row">
+          <label>Потужність P:</label>
+          <input type="number" id="hwp" placeholder="Вт"> Вт
+        </div>
+        <button class="calc-btn" onclick="calcHW()">Розрахувати R</button>
+        <div class="calc-result" id="hwres"></div>
+      </div>
+    </div>
+
+    <div class="cards-grid">
+      <div class="card">
+        <h3>💡 Сьогодні на занятті ми дізналися</h3>
+        <ul style="margin-top:0.5rem">
+          <li><span>P = U·I</span> — потужність електричного кола</li>
+          <li><span>A = P·t</span> — робота (енергія) струму</li>
+          <li><span>Q = I²·R·t</span> — тепло (основа опіків)</li>
+          <li><span>Низький опір = вищий струм = більша небезпека</span></li>
+          <li><span>Перше при ураженні — знеструмити!</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>🎯 Практичне значення для медика</h3>
+        <ul style="margin-top:0.5rem">
+          <li><span>Перевіряй стан шкіри</span> перед електропроцедурами</li>
+          <li><span>Не торкайся приладів</span> мокрими руками</li>
+          <li><span>Знай де щит живлення</span> у своєму кабінеті</li>
+          <li><span>Розраховуй дозу</span> при електролікуванні</li>
+          <li><span>Перевіряй запобіжники</span> при підключенні нового обладнання</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="alert info" style="margin-top:0.5rem">
+      <span class="alert-icon">🏁</span>
+      <span>Заняття завершено! Дякуємо за активну участь. Не забудьте здати домашнє завдання. До наступної зустрічі! 👋</span>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  // ─── Tab switching ───────────────────────────────────────────
+  let currentTab = 0;
+  const visitedTabs = new Set([0]);
+
+  function switchTab(idx) {
+    document.querySelectorAll('.tab-panel').forEach((p, i) => {
+      p.classList.toggle('active', i === idx);
+    });
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', i === idx);
+    });
+    currentTab = idx;
+    visitedTabs.add(idx);
+    updateProgress();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function updateProgress() {
+    for (let i = 0; i < 7; i++) {
+      const seg = document.getElementById('ps' + i);
+      if (seg) seg.classList.toggle('done', visitedTabs.has(i));
+    }
+  }
+
+  // ─── Timer ───────────────────────────────────────────────────
+  let seconds = 0;
+  setInterval(() => {
+    seconds++;
+    const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+    const s = String(seconds % 60).padStart(2, '0');
+    document.getElementById('clock').textContent = m + ':' + s;
+  }, 1000);
+
+  // ─── Reveal toggles ─────────────────────────────────────────
+  function toggleReveal(btn) {
+    const next = btn.nextElementSibling;
+    if (!next) return;
+    const visible = next.classList.contains('visible');
+    next.classList.toggle('visible', !visible);
+    if (!btn.dataset.originalLabel) btn.dataset.originalLabel = btn.innerHTML;
+    btn.innerHTML = visible ? btn.dataset.originalLabel : '▼ Сховати';
+  }
+
+  // ─── Interactive Circuit ─────────────────────────────────────
+  function updateCircuit() {
+    const R = parseFloat(document.querySelector('input[name="skin"]:checked').value);
+    const fuseVal = parseFloat(document.querySelector('input[name="fuse"]:checked').value);
+    const U = 220;
+    const I = U / R;
+
+    // Update SVG labels
+    document.getElementById('patientR').textContent = 'R = ' + R + ' Ом';
+    const skinLabels = {5000:'Суха шкіра', 1500:'Волога шкіра', 500:'Мокра / Рана'};
+    document.getElementById('patientState').textContent = skinLabels[R];
+    document.getElementById('ammeterVal').textContent = I.toFixed(3) + ' А';
+
+    const fuseLabelEl = document.getElementById('fuseLabel');
+    const fuseValEl = document.getElementById('fuseVal');
+    const fuseRect = document.getElementById('fuseRect');
+    const statusText = document.getElementById('statusText');
+    const statusRect = document.getElementById('statusRect');
+    const patientRect = document.getElementById('patientRect');
+    const arrows = document.getElementById('currentArrows');
+    const calcDiv = document.getElementById('circuitCalc');
+
+    // Determine fuse state
+    let fuseBlow = false;
+    if (fuseVal === 0) {
+      fuseLabelEl.textContent = 'БЕЗ ЗАХИСТУ';
+      fuseValEl.textContent = '—';
+      fuseRect.setAttribute('stroke', '#ef4444');
+      fuseRect.setAttribute('fill', '#fdecea');
+    } else {
+      fuseLabelEl.textContent = 'ЗАПОБ.';
+      fuseValEl.textContent = fuseVal + ' А';
+      fuseBlow = I > fuseVal;
+      fuseRect.setAttribute('stroke', fuseBlow ? '#ef4444' : '#6b7280');
+      fuseRect.setAttribute('fill', fuseBlow ? '#fdecea' : '#fff');
+    }
+
+    // Danger level
+    let danger = 'safe';
+    if (I >= 0.1) danger = 'fatal';
+    else if (I >= 0.05) danger = 'danger';
+    else if (I >= 0.01) danger = 'warn';
+
+    const colors = { safe:'#1a7a35', warn:'#d97706', danger:'#e63950', fatal:'#7f1d1d' };
+    const bgs = { safe:'#e6f7ec', warn:'#fef9ec', danger:'#fdecea', fatal:'#fdecea' };
+
+    if (fuseBlow) {
+      document.getElementById('ammeterVal').textContent = '0.000 А';
+      statusRect.setAttribute('fill', '#fdecea');
+      statusRect.setAttribute('stroke', '#ef4444');
+      statusText.setAttribute('fill', '#c0182e');
+      statusText.textContent = '⚡ ЗАПОБІЖНИК СПРАЦЮВАВ — коло розірвано!';
+      patientRect.setAttribute('fill', '#f0f4f8');
+      patientRect.setAttribute('stroke', '#9ca3af');
+      arrows.classList.remove('running');
+      // Show broken fuse visually
+      fuseRect.setAttribute('fill', '#fee2e2');
+      fuseValEl.textContent = '✕ ПЕРЕГОРІВ';
+      fuseValEl.setAttribute('fill', '#ef4444');
+      // Break the top wire visually
+      document.getElementById('wireBreak').setAttribute('display', 'block');
+    } else {
+      document.getElementById('wireBreak').setAttribute('display', 'none');
+      fuseValEl.setAttribute('fill', '#374151');
+      statusRect.setAttribute('fill', bgs[danger]);
+      statusRect.setAttribute('stroke', danger === 'safe' ? '#a7f3d0' : '#fca5a5');
+      statusText.setAttribute('fill', colors[danger]);
+      const msgs = {
+        safe: '✅ Струм ' + I.toFixed(3) + ' А — безпечний рівень',
+        warn: '⚠️ Струм ' + I.toFixed(3) + ' А — судоми м\'язів!',
+        danger: '🔥 Струм ' + I.toFixed(3) + ' А — ФІБРИЛЯЦІЯ СЕРЦЯ!',
+        fatal: '☠️ Струм ' + I.toFixed(3) + ' А — ЗУПИНКА СЕРЦЯ!'
+      };
+      statusText.textContent = msgs[danger];
+      patientRect.setAttribute('fill', danger === 'safe' ? '#fce8ea' : '#fca5a5');
+      patientRect.setAttribute('stroke', colors[danger]);
+      arrows.classList.add('running');
+    }
+
+    // Update dot colors by danger
+    document.querySelectorAll('.current-dot').forEach(d => d.setAttribute('fill', fuseBlow ? '#9ca3af' : colors[danger]));
+
+    // Calc panel
+    const Q = I * I * R * 1;
+    let healthNote = '';
+    if (fuseBlow) healthNote = '<span style="color:#c0182e">🔌 Запобіжник захистив пацієнта</span>';
+    else if (danger === 'safe') healthNote = '<span style="color:#1a7a35">✅ Безпечно</span>';
+    else if (danger === 'warn') healthNote = '<span style="color:#d97706">⚠️ Судомне скорочення м\'язів</span>';
+    else if (danger === 'danger') healthNote = '<span style="color:#e63950">🫀 Фібриляція серця → потрібна дефібриляція!</span>';
+    else healthNote = '<span style="color:#7f1d1d">☠️ Зупинка серця, паралич дихання</span>';
+
+    calcDiv.innerHTML = `
+      <b>I = U/R = 220/${R} = ${I.toFixed(4)} А</b><br>
+      Теплота за 1 сек: Q = I²·R·t = ${Q.toFixed(2)} Дж<br><br>
+      ${healthNote}`;
+  }
+
+  // Init circuit on load
+  document.addEventListener('DOMContentLoaded', () => { updateCircuit(); });
+
+  // ─── Group 1 Calculator ──────────────────────────────────────
+  function calcGroup1() {
+    const P = parseFloat(document.getElementById('g1p').value);
+    const U = parseFloat(document.getElementById('g1u').value);
+    const F = parseFloat(document.getElementById('g1f').value);
+    if (isNaN(P) || isNaN(U) || U === 0) return;
+    const I = P / U;
+    const safe = I <= F;
+    const res = document.getElementById('g1res');
+    res.innerHTML = `
+      <div>I = P/U = ${P}/${U} = <span class="res-val">${I.toFixed(2)} А</span></div>
+      <div class="res-verdict" style="color:${safe ? 'var(--accent3)' : 'var(--accent2)'}">
+        ${safe ? '✅ Запобіжник витримає (I < ' + F + ' А)' : '⚠️ Запобіжник НЕ витримає! I = ' + I.toFixed(2) + ' А > ' + F + ' А — потрібен потужніший!'}
+      </div>`;
+    res.className = 'calc-result show';
+  }
+
+  // ─── Group 2 Calculator ──────────────────────────────────────
+  function calcGroup2() {
+    const I = parseFloat(document.getElementById('g2i').value);
+    const R = parseFloat(document.getElementById('g2r').value);
+    const t = parseFloat(document.getElementById('g2t').value);
+    if (isNaN(I) || isNaN(R) || isNaN(t)) return;
+    const Q = I * I * R * t;
+    let verdict = '';
+    if (Q < 10) verdict = '✓ Незначне тепловиділення';
+    else if (Q < 50) verdict = '⚠️ Помірний термічний вплив — можливий опік I ст.';
+    else if (Q < 200) verdict = '🔥 Значне тепловиділення — опік II–III ст.!';
+    else verdict = '☠️ Критичне тепловиділення — тяжкий опік!';
+    const res = document.getElementById('g2res');
+    res.innerHTML = `
+      <div>Q = ${I}² × ${R} × ${t} = <span class="res-val">${Q.toFixed(1)} Дж</span></div>
+      <div class="res-verdict" style="color:${Q < 10 ? 'var(--accent3)' : 'var(--accent2)'}">${verdict}</div>`;
+    res.className = 'calc-result show';
+  }
+
+  // ─── Homework Calculator ─────────────────────────────────────
+  function calcHW() {
+    const U = parseFloat(document.getElementById('hwu').value);
+    const P = parseFloat(document.getElementById('hwp').value);
+    if (isNaN(U) || isNaN(P) || P === 0) return;
+    const R = (U * U) / P;
+    const I = P / U;
+    const res = document.getElementById('hwres');
+    res.innerHTML = `
+      <div>R = U²/P = ${U}²/${P} = <span class="res-val">${R.toFixed(1)} Ом</span></div>
+      <div style="margin-top:0.3rem;font-size:0.8rem;color:var(--text-muted)">Сила струму: I = P/U = ${I.toFixed(2)} А</div>`;
+    res.className = 'calc-result show';
+  }
+
+  // ─── Quiz ────────────────────────────────────────────────────
+  let score = 0;
+  const answered = {};
+
+  function answerQ(qNum, el, correct) {
+    if (answered[qNum]) return;
+    answered[qNum] = true;
+
+    const opts = el.closest('.quiz-options').querySelectorAll('.quiz-opt');
+    opts.forEach(o => o.classList.add('locked'));
+    el.classList.add(correct ? 'correct' : 'wrong');
+
+    if (!correct) {
+      opts.forEach(o => {
+        if (o.onclick && o.onclick.toString().includes('true')) o.classList.add('correct');
+      });
+    }
+
+    const fb = document.getElementById('qf' + qNum);
+    if (fb) {
+      fb.className = 'quiz-feedback show ' + (correct ? 'ok' : 'no');
+      if (!correct) fb.innerHTML = '❌ ' + fb.innerHTML.replace(/^✅\s*/, '');
+    }
+
+    if (correct) score++;
+    document.getElementById('quizScore').textContent = score + '/4';
+  }
+</script>
+</body>
+</html>
